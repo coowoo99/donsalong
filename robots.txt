@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://coowoo99.github.io/donsalong/sitemap.xml
