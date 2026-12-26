@@ -1,0 +1,1346 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#04263f">
+<meta name="description" content="휴대폰 전면 카메라로 손과 몸을 움직여 상어를 피하고 보석을 모으는 거실 모션 게임">
+<title>상어를 피해라! 몸으로 하는 카메라 게임</title>
+<style>
+:root{
+  --deep:#04263f; --foam:#eafcff; --sun:#ffd23f; --sun2:#ffc02e; --coral:#ff5a7a; --cyan:#7df9ff; --ink:#15304a;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;background:#04263f;color:#fff;overflow:hidden;overscroll-behavior:none;
+  font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;
+  -webkit-text-size-adjust:100%;text-size-adjust:100%}
+button{font-family:inherit}
+.hidden{display:none !important}
+#app{position:fixed;inset:0;overflow:hidden;min-width:0;max-width:100vw;user-select:none;-webkit-user-select:none;touch-action:none;
+  background:radial-gradient(120% 80% at 50% 0%,#0b5585 0%,#06395c 45%,#032036 100%)}
+#stage{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;z-index:2}
+.cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);opacity:0;
+  transition:opacity .45s ease;z-index:0;background:#06324d;pointer-events:none}
+.cam.on{opacity:1}
+.cam-dim{position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(180deg,rgba(3,22,40,.62) 0%,rgba(3,22,40,.16) 36%,rgba(3,22,40,.16) 64%,rgba(3,22,40,.62) 100%)}
+
+/* HUD */
+.hud{position:absolute;z-index:5;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;
+  padding:calc(10px + env(safe-area-inset-top)) 12px 0;pointer-events:none}
+.hud-box{background:rgba(2,24,42,.78);border:2px solid rgba(255,255,255,.3);border-radius:16px;padding:6px 12px 8px;min-width:78px;text-align:center}
+.hud-label{font-size:12px;font-weight:800;letter-spacing:.02em;color:#bfe9ff;line-height:1.25}
+#hud-score{font-family:'Jua','Pretendard',sans-serif;font-size:32px;line-height:1.05;color:#fff}
+#hud-time{font-family:'Jua','Pretendard',sans-serif;font-size:26px;line-height:1.2;color:#ffe27a}
+#hud-hearts{font-size:22px;line-height:1.25;letter-spacing:1px;white-space:nowrap}
+#hud-hearts .on{color:#ff5a7a}
+#hud-hearts .off{color:rgba(255,255,255,.24)}
+.hud-timebar{position:absolute;z-index:5;left:24px;right:24px;top:calc(92px + env(safe-area-inset-top));height:8px;border-radius:99px;
+  background:rgba(2,24,42,.7);border:1px solid rgba(255,255,255,.3);overflow:hidden;pointer-events:none}
+.hud-timebar i{display:block;height:100%;width:100%;border-radius:99px;background:linear-gradient(90deg,#3dff9a,#ffd23f)}
+
+/* screens */
+.screen{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:10px;padding:calc(14px + env(safe-area-inset-top)) 18px calc(16px + env(safe-area-inset-bottom));text-align:center;min-width:0;
+  overflow-y:auto;overflow-x:hidden}
+#screen-start{background:linear-gradient(180deg,rgba(3,26,46,.92) 0%,rgba(3,26,46,.8) 55%,rgba(3,26,46,.92) 100%)}
+#app.live #screen-start{background:linear-gradient(180deg,rgba(3,26,46,.82) 0%,rgba(3,26,46,.42) 55%,rgba(3,26,46,.84) 100%)}
+#screen-result{background:linear-gradient(180deg,rgba(3,26,46,.9) 0%,rgba(3,26,46,.84) 100%)}
+.kicker{margin:0;font-size:16px;font-weight:800;color:#7df9ff;letter-spacing:.04em;text-shadow:0 1px 0 rgba(0,0,0,.5)}
+.title{margin:0;font-family:'Jua','Pretendard',sans-serif;font-weight:400;font-size:clamp(34px,10.5vw,52px);line-height:1.12;color:#fff;
+  text-shadow:0 3px 0 rgba(0,0,0,.4)}
+.title .hl{color:#ffe27a}
+.title.small{font-size:clamp(26px,7.8vw,38px);line-height:1.2}
+.howto{list-style:none;margin:6px 0 4px;padding:0;display:flex;flex-direction:column;gap:8px;font-size:17px;font-weight:700;
+  line-height:1.35;color:#eafcff;max-width:330px}
+.howto li{display:flex;align-items:center;gap:12px;justify-content:flex-start;text-align:left}
+.howto .ic{flex:0 0 auto;width:22px;height:22px;display:inline-block;position:relative}
+.howto .ic + span{min-width:0}
+.ic-gem{background:#ff4f9a;transform:rotate(45deg);border-radius:4px;box-shadow:0 0 10px #ff4f9a;margin:0 4px}
+.ic-gem::after{content:'';position:absolute;left:3px;top:3px;width:7px;height:7px;background:rgba(255,255,255,.85);border-radius:2px}
+.ic-shark{background:#6fa8d6;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;margin-right:8px}
+.ic-shark::after{content:'';position:absolute;right:-9px;top:5px;width:12px;height:12px;background:#4f88bd;clip-path:polygon(100% 0,100% 100%,0 50%)}
+.ic-clock{border:3px solid #ffd23f;border-radius:50%}
+.ic-clock::after{content:'';position:absolute;left:50%;top:3px;width:2px;height:6px;background:#ffd23f;transform:translateX(-50%)}
+.note{margin:0;font-size:13px;line-height:1.4;font-weight:600;color:#bfe9ff;max-width:330px}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:56px;min-width:200px;padding:10px 28px;border:0;border-radius:999px;
+  font-family:'Jua','Pretendard',sans-serif;font-size:28px;font-weight:400;color:var(--ink);cursor:pointer;
+  background:linear-gradient(180deg,#ffe268 0%,var(--sun2) 100%);box-shadow:0 6px 0 #b97800,0 12px 22px rgba(0,0,0,.35);
+  transition:transform .06s ease,box-shadow .06s ease;touch-action:manipulation}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #b97800,0 6px 12px rgba(0,0,0,.3)}
+.btn[disabled]{opacity:.65}
+.btn-start{min-height:66px;min-width:230px;font-size:32px}
+.btn-ghost{background:rgba(255,255,255,.12);color:#fff;border:2px solid rgba(255,255,255,.6);box-shadow:none;font-family:'Pretendard',sans-serif;
+  font-size:21px;font-weight:800;min-height:54px;min-width:140px}
+.btn-ghost:active{transform:translateY(2px);box-shadow:none}
+.best{margin:0;font-size:16px;font-weight:700;color:#bfe9ff}
+.error{margin:4px 0 0;font-size:16px;font-weight:700;line-height:1.4;color:#fff;background:rgba(170,26,44,.92);
+  border:1px solid rgba(255,255,255,.45);border-radius:12px;padding:8px 12px;max-width:330px}
+.status{margin:0;min-height:20px;font-size:14px;font-weight:600;color:#cfefff;line-height:1.35;max-width:330px}
+.demo-badge{margin:0;font-size:13px;font-weight:800;color:#052a44;background:#ffe27a;border-radius:99px;padding:4px 12px}
+
+.big-score{font-family:'Jua','Pretendard',sans-serif;font-size:clamp(64px,20vw,96px);line-height:1;color:#ffe27a;text-shadow:0 4px 0 rgba(0,0,0,.4)}
+.record{margin:0;font-size:20px;font-weight:800;color:#15304a;background:linear-gradient(180deg,#ffe268,#ffc02e);padding:6px 16px;border-radius:99px}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+
+/* countdown */
+#screen-count{z-index:12;pointer-events:none;background:rgba(3,26,46,.28)}
+.count-num{font-family:'Jua','Pretendard',sans-serif;font-size:clamp(120px,42vw,220px);line-height:1;color:#fff;
+  text-shadow:0 8px 0 rgba(0,0,0,.35),0 0 40px rgba(125,249,255,.6)}
+.count-num.bump{animation:bump .6s ease-out}
+@keyframes bump{0%{transform:scale(1.35);opacity:.25}100%{transform:scale(1);opacity:1}}
+.count-msg{margin:0;font-size:22px;font-weight:800;color:#ffe27a;text-shadow:0 2px 0 rgba(0,0,0,.45)}
+
+/* sound toggle */
+.sound-btn{position:absolute;z-index:30;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));min-height:44px;min-width:92px;
+  padding:6px 14px;border-radius:99px;border:2px solid rgba(255,255,255,.55);background:rgba(2,24,42,.78);color:#fff;
+  font-size:15px;font-weight:800;cursor:pointer;touch-action:manipulation}
+.sound-btn.off{color:#ffd0d0;opacity:.8}
+
+/* camera page → touch page link (touch template only) */
+.cam-link{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:6px;max-width:340px}
+.cam-link-a{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:8px 16px;border-radius:14px;
+  border:2px solid #7df9ff;background:rgba(125,249,255,.14);color:#fff;font-size:16px;font-weight:800;
+  text-decoration:underline;text-underline-offset:3px}
+.cam-link-note{margin:0;font-size:13px;line-height:1.4;color:#bfe9ff;font-weight:600}
+
+@media (max-height:620px){
+  .title{font-size:30px}
+  .howto{font-size:15px;gap:4px}
+  .btn-start{min-height:54px;font-size:26px}
+  .screen{gap:6px}
+}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <video id="cam" class="cam" playsinline muted autoplay aria-hidden="true"></video>
+  <div class="cam-dim" aria-hidden="true"></div>
+  <canvas id="stage" aria-label="게임 화면"></canvas>
+
+  <div id="hud" class="hud hidden" aria-hidden="true">
+    <div class="hud-box">
+      <div class="hud-label">점수</div>
+      <div id="hud-score">0</div>
+    </div>
+    <div class="hud-box">
+      <div class="hud-label">남은 시간</div>
+      <div id="hud-time">60초</div>
+    </div>
+    <div class="hud-box">
+      <div class="hud-label">목숨</div>
+      <div id="hud-hearts">♥♥♥</div>
+    </div>
+  </div>
+  <div id="hud-timebar" class="hud-timebar hidden" aria-hidden="true"><i id="hud-timebar-fill"></i></div>
+
+  <div id="screen-start" class="screen">
+    <p class="kicker">몸으로 하는 카메라 모션 게임</p>
+    <h1 class="title">상어를 피해<br><span class="hl">보석을 잡아라!</span></h1>
+    <ul class="howto">
+      <li><span class="ic ic-gem"></span><span>양손으로 보석을 잡으면 +10점 (황금 보석 +30점)</span></li>
+      <li><span class="ic ic-shark"></span><span>상어에 손이 닿으면 목숨 −1 (목숨 3개)</span></li>
+      <li><span class="ic ic-clock"></span><span>60초 동안 최고 점수에 도전!</span></li>
+    </ul>
+    <button id="btn-start" class="btn btn-start" type="button">시작</button>
+    <p id="start-best" class="best">최고 점수 0</p>
+    <p id="start-error" class="error hidden" role="alert"></p>
+    <p class="note">휴대폰을 세워 두고 2~3걸음 뒤에 서요. 카메라 영상은 이 휴대폰 안에서만 쓰이고 저장·전송되지 않아요.</p>
+    <p id="play-status" class="status" aria-live="polite"></p>
+    <p id="demo-note" class="demo-badge hidden">데모 모드 · 마우스나 손가락으로 손을 움직여요</p>
+  </div>
+
+  <div id="screen-count" class="screen hidden" aria-live="assertive">
+    <div id="count-num" class="count-num">3</div>
+    <p id="count-msg" class="count-msg">손을 화면 안에 보여 주세요!</p>
+  </div>
+
+  <div id="screen-result" class="screen hidden">
+    <p class="kicker">결과</p>
+    <h2 id="result-title" class="title small">시간 끝!</h2>
+    <div id="result-score" class="big-score">0</div>
+    <p id="result-record" class="record hidden">★ 새 최고 기록!</p>
+    <p id="result-best" class="best">최고 점수 0</p>
+    <div class="row">
+      <button id="btn-again" class="btn" type="button">다시 하기</button>
+      <button id="btn-home" class="btn btn-ghost" type="button">처음으로</button>
+    </div>
+  </div>
+
+  <button id="btn-sound" class="sound-btn" type="button" aria-pressed="true">소리 켜짐</button>
+</div>
+<script>
+/* MotionShark core: the game rules and drawing shared by the camera page and the touch page.
+   One game: gem = collect with a hand (+points), shark = avoid (lose a life), 3 lives, 60 seconds. */
+(function (global) {
+  'use strict';
+
+  var BEST_KEY = 'motionShark.best.v1';
+  var HAND_R = 0.045;          // touch radius of a hand, fraction of screen width
+  var DEFAULT_DURATION = 60;
+  var START_LIVES = 3;
+
+  var GEM_COLORS = [
+    { color: '#ff4f9a', light: '#ffd1e8', shape: 0 },
+    { color: '#2ee6ff', light: '#d6fbff', shape: 1 },
+    { color: '#b06bff', light: '#ecdcff', shape: 1 },
+    { color: '#ffd23f', light: '#fff4c2', shape: 0 },
+    { color: '#3dff9a', light: '#d5ffe9', shape: 2 }
+  ];
+
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  var memBest = 0;
+  function loadBest() {
+    try {
+      var raw = global.localStorage.getItem(BEST_KEY);
+      var v = parseInt(raw, 10);
+      if (isFinite(v) && v > 0) { memBest = v; return v; }
+    } catch (e) {}
+    return memBest;
+  }
+  function saveBest(v) {
+    memBest = v;
+    try { global.localStorage.setItem(BEST_KEY, String(v)); } catch (e) {}
+  }
+
+  /* ---------------- sound (Web Audio, created only after a tap) ---------------- */
+  var Sound = {
+    ctx: null,
+    enabled: true,
+    ensure: function () {
+      if (this.ctx) return this.ctx;
+      var AC = global.AudioContext || global.webkitAudioContext;
+      if (!AC) return null;
+      try { this.ctx = new AC(); } catch (e) { this.ctx = null; }
+      return this.ctx;
+    },
+    unlock: function () {
+      var c = this.ensure();
+      if (c && c.state === 'suspended' && c.resume) {
+        try { c.resume(); } catch (e) {}
+      }
+    },
+    setEnabled: function (on) {
+      this.enabled = !!on;
+      if (on) this.unlock();
+    },
+    tone: function (freq, dur, o) {
+      if (!this.enabled) return;
+      var c = this.ctx;
+      if (!c || c.state !== 'running') return;
+      o = o || {};
+      try {
+        var t0 = c.currentTime + (o.delay || 0);
+        var osc = c.createOscillator();
+        var g = c.createGain();
+        osc.type = o.type || 'sine';
+        osc.frequency.setValueAtTime(freq, t0);
+        if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t0 + dur);
+        var vol = o.gain || 0.12;
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(vol, t0 + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        osc.connect(g); g.connect(c.destination);
+        osc.start(t0); osc.stop(t0 + dur + 0.03);
+      } catch (e) {}
+    },
+    ui: function () { this.tone(660, 0.08, { gain: 0.08, type: 'triangle' }); },
+    start: function () {
+      this.tone(523, 0.12, { gain: 0.1 });
+      this.tone(659, 0.12, { gain: 0.1, delay: 0.1 });
+      this.tone(784, 0.18, { gain: 0.11, delay: 0.2 });
+    },
+    gem: function () {
+      this.tone(880, 0.09, { gain: 0.11, type: 'triangle', to: 1320 });
+      this.tone(1320, 0.1, { gain: 0.08, delay: 0.07 });
+    },
+    gold: function () {
+      this.tone(1046, 0.09, { gain: 0.1, type: 'triangle' });
+      this.tone(1318, 0.09, { gain: 0.1, type: 'triangle', delay: 0.08 });
+      this.tone(1568, 0.16, { gain: 0.11, type: 'triangle', delay: 0.16 });
+    },
+    hurt: function () { this.tone(240, 0.32, { gain: 0.16, type: 'sawtooth', to: 70 }); },
+    end: function () {
+      this.tone(784, 0.16, { gain: 0.11 });
+      this.tone(587, 0.16, { gain: 0.11, delay: 0.16 });
+      this.tone(392, 0.32, { gain: 0.11, delay: 0.32 });
+    }
+  };
+
+  /* ---------------- drawing helpers ---------------- */
+  function roundRectPath(ctx, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawStar4(ctx, x, y, r, color) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, -r);
+    ctx.quadraticCurveTo(r * 0.16, -r * 0.16, r, 0);
+    ctx.quadraticCurveTo(r * 0.16, r * 0.16, 0, r);
+    ctx.quadraticCurveTo(-r * 0.16, r * 0.16, -r, 0);
+    ctx.quadraticCurveTo(-r * 0.16, -r * 0.16, 0, -r);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawGem(ctx, e, W, H) {
+    var R = e.r * W;
+    var cx = e.x * W, cy = e.y * H;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(Math.sin(e.t * 4 + e.spin) * 0.14);
+    ctx.shadowColor = e.color;
+    ctx.shadowBlur = 22;
+    ctx.beginPath();
+    if (e.shape === 1) {
+      ctx.moveTo(0, -R);
+      ctx.lineTo(R * 0.82, -R * 0.45);
+      ctx.lineTo(R * 0.82, R * 0.45);
+      ctx.lineTo(0, R);
+      ctx.lineTo(-R * 0.82, R * 0.45);
+      ctx.lineTo(-R * 0.82, -R * 0.45);
+      ctx.closePath();
+    } else if (e.shape === 2) {
+      ctx.arc(0, 0, R * 0.86, 0, Math.PI * 2);
+    } else {
+      ctx.moveTo(0, -R);
+      ctx.lineTo(R * 0.78, -R * 0.3);
+      ctx.lineTo(R * 0.6, R * 0.62);
+      ctx.lineTo(0, R);
+      ctx.lineTo(-R * 0.6, R * 0.62);
+      ctx.lineTo(-R * 0.78, -R * 0.3);
+      ctx.closePath();
+    }
+    var g = ctx.createLinearGradient(-R, -R, R, R);
+    g.addColorStop(0, e.light);
+    g.addColorStop(0.45, e.color);
+    g.addColorStop(1, e.color);
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    if (e.shape === 2) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+      ctx.lineWidth = Math.max(1.5, R * 0.06);
+      ctx.beginPath();
+      ctx.arc(0, 0, R * 0.64, Math.PI * 0.85, Math.PI * 1.45);
+      ctx.stroke();
+    } else {
+      ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+      ctx.lineWidth = Math.max(1.5, R * 0.055);
+      ctx.beginPath();
+      ctx.moveTo(-R * 0.62, -R * 0.3); ctx.lineTo(R * 0.62, -R * 0.3);
+      ctx.moveTo(0, -R); ctx.lineTo(0, -R * 0.3); ctx.lineTo(R * 0.6, R * 0.62);
+      ctx.moveTo(0, -R * 0.3); ctx.lineTo(-R * 0.6, R * 0.62);
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.78)';
+    ctx.beginPath();
+    ctx.ellipse(-R * 0.28, -R * 0.5, R * 0.17, R * 0.09, -0.6, 0, Math.PI * 2);
+    ctx.fill();
+    var tw = 0.55 + 0.45 * Math.sin(e.t * 8 + e.spin);
+    drawStar4(ctx, R * 0.64, -R * 0.66, R * 0.24 * tw, 'rgba(255,255,255,0.95)');
+    ctx.restore();
+  }
+
+  function drawShark(ctx, e, W, H) {
+    var R = e.r * W;
+    var cx = e.x * W, cy = e.y * H;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(Math.sin(e.t * 3 + e.phase) * 0.16);
+
+    /* tail */
+    ctx.fillStyle = '#4f88bd';
+    ctx.beginPath();
+    ctx.moveTo(-R * 1.05, 0);
+    ctx.quadraticCurveTo(-R * 1.5, -R * 0.15, -R * 1.7, -R * 0.62);
+    ctx.quadraticCurveTo(-R * 1.35, -R * 0.25, -R * 1.25, -R * 0.05);
+    ctx.quadraticCurveTo(-R * 1.45, R * 0.25, -R * 1.7, R * 0.6);
+    ctx.quadraticCurveTo(-R * 1.4, R * 0.3, -R * 1.05, R * 0.12);
+    ctx.closePath();
+    ctx.fill();
+    /* dorsal fin */
+    ctx.beginPath();
+    ctx.moveTo(-R * 0.42, -R * 0.55);
+    ctx.quadraticCurveTo(-R * 0.1, -R * 1.22, R * 0.34, -R * 0.62);
+    ctx.closePath();
+    ctx.fill();
+    /* pectoral fin */
+    ctx.beginPath();
+    ctx.moveTo(-R * 0.05, R * 0.3);
+    ctx.quadraticCurveTo(-R * 0.5, R * 0.9, -R * 0.62, R * 0.86);
+    ctx.quadraticCurveTo(-R * 0.42, R * 0.55, -R * 0.2, R * 0.5);
+    ctx.closePath();
+    ctx.fill();
+
+    /* body */
+    var bg = ctx.createLinearGradient(0, -R * 0.7, 0, R * 0.7);
+    bg.addColorStop(0, '#7fb9e6');
+    bg.addColorStop(1, '#4a82b6');
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, R * 1.22, R * 0.66, 0, 0, Math.PI * 2);
+    ctx.fill();
+    /* belly */
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(0, 0, R * 1.22, R * 0.66, 0, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.fillStyle = '#eaf6ff';
+    ctx.beginPath();
+    ctx.ellipse(R * 0.15, R * 0.42, R * 1.15, R * 0.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    /* gills */
+    ctx.strokeStyle = 'rgba(30,70,110,0.5)';
+    ctx.lineWidth = R * 0.05;
+    ctx.lineCap = 'round';
+    for (var i = 0; i < 2; i++) {
+      ctx.beginPath();
+      ctx.arc(R * (0.18 + i * 0.14), -R * 0.02, R * 0.2, Math.PI * 0.35, Math.PI * 0.65);
+      ctx.stroke();
+    }
+    /* eye */
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(R * 0.7, -R * 0.2, R * 0.19, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#0b2538';
+    ctx.beginPath(); ctx.arc(R * 0.75, -R * 0.19, R * 0.1, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(R * 0.79, -R * 0.24, R * 0.035, 0, Math.PI * 2); ctx.fill();
+    /* mouth */
+    ctx.fillStyle = '#8a1f44';
+    ctx.beginPath();
+    ctx.moveTo(R * 0.42, R * 0.14);
+    ctx.quadraticCurveTo(R * 0.78, R * 0.5, R * 1.16, R * 0.06);
+    ctx.quadraticCurveTo(R * 0.78, R * 0.28, R * 0.42, R * 0.14);
+    ctx.closePath();
+    ctx.fill();
+    /* teeth */
+    ctx.fillStyle = '#fff';
+    for (var k = 0; k < 4; k++) {
+      var tx = R * (0.5 + k * 0.16);
+      var ty = R * (0.2 + k * 0.02);
+      ctx.beginPath();
+      ctx.moveTo(tx - R * 0.06, ty);
+      ctx.lineTo(tx + R * 0.05, ty + R * 0.01);
+      ctx.lineTo(tx - R * 0.02, ty + R * 0.13);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawHand(ctx, x, y, W, H, t, hot) {
+    var R = W * 0.06;
+    var px = x * W, py = y * H;
+    var pulse = 1 + Math.sin(t * 5) * 0.05;
+    var base = hot ? '255,120,120' : '120,240,255';
+    var glow = ctx.createRadialGradient(px, py, R * 0.2, px, py, R * 2.4);
+    glow.addColorStop(0, 'rgba(' + base + ',0.55)');
+    glow.addColorStop(1, 'rgba(' + base + ',0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(px, py, R * 2.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = hot ? '#ffd0d0' : '#c8fbff';
+    ctx.lineWidth = Math.max(3, W * 0.012);
+    ctx.beginPath();
+    ctx.arc(px, py, R * 1.35 * pulse, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(-0.12);
+    ctx.fillStyle = hot ? '#ffe3e3' : '#ffffff';
+    roundRectPath(ctx, -R * 0.5, -R * 0.15, R * 1.0, R * 0.9, R * 0.3);
+    ctx.fill();
+    var fx = [-0.36, -0.12, 0.12, 0.36];
+    var fh = [0.62, 0.8, 0.78, 0.6];
+    for (var i = 0; i < 4; i++) {
+      roundRectPath(ctx, (fx[i] - 0.09) * R, (-0.12 - fh[i]) * R, R * 0.18, R * (fh[i] + 0.2), R * 0.09);
+      ctx.fill();
+    }
+    ctx.save();
+    ctx.translate(-R * 0.5, R * 0.2);
+    ctx.rotate(-0.9);
+    roundRectPath(ctx, -R * 0.09, -R * 0.42, R * 0.18, R * 0.46, R * 0.09);
+    ctx.fill();
+    ctx.restore();
+    ctx.restore();
+  }
+
+  function drawSea(ctx, W, H, t) {
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#0a4d78');
+    g.addColorStop(0.55, '#06395c');
+    g.addColorStop(1, '#03223a');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+    ctx.save();
+    ctx.globalAlpha = 0.07;
+    ctx.fillStyle = '#bff3ff';
+    for (var i = 0; i < 4; i++) {
+      var x = W * (0.12 + i * 0.26) + Math.sin(t * 0.3 + i) * W * 0.03;
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x + W * 0.12, 0);
+      ctx.lineTo(x + W * 0.3, H);
+      ctx.lineTo(x + W * 0.02, H);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+    ctx.save();
+    ctx.strokeStyle = 'rgba(200,245,255,0.26)';
+    ctx.lineWidth = 2;
+    for (var b = 0; b < 12; b++) {
+      var bx = ((b * 0.173 + Math.sin(t * 0.5 + b * 3.1) * 0.03) % 1 + 1) % 1 * W;
+      var by = (1 - ((t * (0.03 + (b % 4) * 0.012) + b * 0.21) % 1)) * H;
+      var br = 3 + (b % 4) * 2.5;
+      ctx.beginPath();
+      ctx.arc(bx, by, br, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /* ---------------- mount ---------------- */
+  function mount(opts) {
+    opts = opts || {};
+    var canvas = opts.canvas || document.getElementById('stage');
+    var ctx = canvas.getContext('2d');
+    var $ = function (id) { return document.getElementById(id); };
+    var el = {
+      app: $('app'),
+      hud: $('hud'), score: $('hud-score'), time: $('hud-time'), hearts: $('hud-hearts'),
+      timebar: $('hud-timebar'), timebarFill: $('hud-timebar-fill'),
+      start: $('screen-start'), result: $('screen-result'), count: $('screen-count'),
+      countNum: $('count-num'), countMsg: $('count-msg'),
+      startBest: $('start-best'), startError: $('start-error'), playStatus: $('play-status'),
+      resTitle: $('result-title'), resScore: $('result-score'), resBest: $('result-best'), resRecord: $('result-record'),
+      btnStart: $('btn-start'), btnAgain: $('btn-again'), btnHome: $('btn-home'), btnSound: $('btn-sound')
+    };
+
+    var params = new URLSearchParams(global.location.search || '');
+    var duration = opts.duration || DEFAULT_DURATION;
+    var dParam = parseFloat(params.get('duration'));
+    if (isFinite(dParam) && dParam >= 3 && dParam <= 600) duration = dParam;
+    var countStep = (opts.countdownMs != null ? opts.countdownMs : 700) / 1000;
+    var cParam = parseFloat(params.get('countdown'));
+    if (isFinite(cParam) && cParam >= 0) countStep = cParam / 1000;
+    var rng = Math.random;
+    var seedParam = params.get('seed');
+    if (seedParam != null && seedParam !== '' && isFinite(parseInt(seedParam, 10))) {
+      rng = mulberry32(parseInt(seedParam, 10) || 1);
+    }
+
+    var view = { W: 1, H: 1, dpr: 1 };
+    var state = {
+      phase: 'idle',       // idle | countdown | play | result
+      score: 0, lives: START_LIVES, timeLeft: duration, elapsed: 0,
+      best: loadBest(), newRecord: false, reason: '',
+      entities: [], bursts: [], rings: [], popups: [],
+      spawnTimer: 0.6, invuln: 0, flash: 0, shake: 0,
+      countdownLeft: 0, shownCount: 0
+    };
+    var lastHeartsHtml = '';
+    var busy = false;
+    var paused = false;
+    var wakeLock = null;
+
+    function resize() {
+      var W = Math.max(1, canvas.clientWidth || global.innerWidth || 1);
+      var H = Math.max(1, canvas.clientHeight || global.innerHeight || 1);
+      if (W === view.W && H === view.H && canvas.width === Math.round(W * view.dpr)) return;
+      var dpr = Math.min(2, global.devicePixelRatio || 1);
+      view.W = W; view.H = H; view.dpr = dpr;
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+    }
+
+    function show(node) { if (node) node.classList.remove('hidden'); }
+    function hide(node) { if (node) node.classList.add('hidden'); }
+
+    function setError(msg) {
+      if (!el.startError) return;
+      if (msg) { el.startError.textContent = msg; show(el.startError); }
+      else { el.startError.textContent = ''; hide(el.startError); }
+    }
+
+    function setStatus(msg) {
+      if (el.playStatus) el.playStatus.textContent = msg || '';
+    }
+
+    function updateSoundBtn() {
+      if (!el.btnSound) return;
+      el.btnSound.textContent = Sound.enabled ? '소리 켜짐' : '소리 꺼짐';
+      el.btnSound.setAttribute('aria-pressed', Sound.enabled ? 'true' : 'false');
+      if (Sound.enabled) el.btnSound.classList.remove('off');
+      else el.btnSound.classList.add('off');
+    }
+
+    function updateHud() {
+      el.score.textContent = String(state.score);
+      var secs = Math.max(0, Math.ceil(state.timeLeft));
+      var timeTxt = secs + '초';
+      if (el.time.textContent !== timeTxt) el.time.textContent = timeTxt;
+      var html = '';
+      for (var i = 0; i < START_LIVES; i++) {
+        html += i < state.lives ? '<span class="on">♥</span>' : '<span class="off">♥</span>';
+      }
+      if (html !== lastHeartsHtml) {
+        el.hearts.innerHTML = html;
+        lastHeartsHtml = html;
+        el.hearts.setAttribute('aria-label', '목숨 ' + state.lives);
+      }
+      var frac = clamp(state.timeLeft / duration, 0, 1);
+      if (el.timebarFill) {
+        el.timebarFill.style.width = (frac * 100).toFixed(1) + '%';
+        el.timebarFill.style.background = frac > 0.33
+          ? 'linear-gradient(90deg,#3dff9a,#ffd23f)'
+          : '#ff5a7a';
+      }
+    }
+
+    function clearEntities() {
+      state.entities.length = 0;
+      state.bursts.length = 0;
+      state.rings.length = 0;
+      state.popups.length = 0;
+    }
+
+    function spawnBurst(x, y, color, n) {
+      for (var i = 0; i < n; i++) {
+        var a = rng() * Math.PI * 2;
+        var sp = 0.22 + rng() * 0.55;
+        state.bursts.push({
+          x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 0.12,
+          life: 0.4 + rng() * 0.3, max: 0.7, color: color, size: 0.012 + rng() * 0.016
+        });
+      }
+    }
+
+    function spawn(type, x, y) {
+      if (x == null) {
+        x = lerp(0.14, 0.86, rng());
+        for (var i = 0; i < 6; i++) {
+          var clash = false;
+          for (var k = 0; k < state.entities.length; k++) {
+            var o = state.entities[k];
+            if (o.y < 0.3 && Math.abs(o.x - x) < 0.12) { clash = true; break; }
+          }
+          if (!clash) break;
+          x = lerp(0.14, 0.86, rng());
+        }
+      }
+      y = (y == null) ? -0.1 : y;
+      if (type === 'shark') {
+        state.entities.push({
+          type: 'shark', x: x, y: y, vy: lerp(0.17, 0.26, rng()), r: 0.085,
+          t: 0, phase: rng() * 6.28
+        });
+      } else {
+        var golden = rng() < 0.07;
+        var gem = GEM_COLORS[Math.floor(rng() * GEM_COLORS.length)];
+        state.entities.push({
+          type: 'gem', x: x, y: y, vy: lerp(0.19, 0.30, rng()), r: 0.072,
+          t: 0, spin: rng() * 6.28, golden: golden,
+          color: golden ? '#ffcf33' : gem.color,
+          light: golden ? '#fff3b0' : gem.light,
+          shape: golden ? 0 : gem.shape,
+          value: golden ? 30 : 10
+        });
+      }
+    }
+
+    function collect(e) {
+      state.score += e.value;
+      state.rings.push({ x: e.x, y: e.y, t: 0, life: 0.35, color: e.light });
+      state.popups.push({ x: e.x, y: e.y, text: '+' + e.value, life: 0.7, max: 0.7, color: e.golden ? '#ffe27a' : '#ffffff' });
+      spawnBurst(e.x, e.y, e.color, e.golden ? 18 : 10);
+      if (e.golden) Sound.gold(); else Sound.gem();
+    }
+
+    function hitShark(e) {
+      state.lives -= 1;
+      state.invuln = 1.4;
+      state.flash = 1;
+      state.shake = 9;
+      spawnBurst(e.x, e.y, '#ff5a5a', 14);
+      Sound.hurt();
+      if (state.lives <= 0) { state.lives = 0; endGame('lives'); }
+    }
+
+    function updatePlay(dt, hands) {
+      var progress = clamp(state.elapsed / duration, 0, 1);
+      var speedMul = 1 + 0.85 * progress;
+      state.elapsed += dt;
+      state.timeLeft = Math.max(0, duration - state.elapsed);
+      if (state.timeLeft <= 0) { endGame('time'); return; }
+
+      state.spawnTimer -= dt;
+      if (state.spawnTimer <= 0) {
+        var gems = 0, sharks = 0;
+        for (var i = 0; i < state.entities.length; i++) {
+          if (state.entities[i].type === 'gem') gems++; else sharks++;
+        }
+        var type;
+        if (gems < 2) type = rng() < 0.15 ? 'shark' : 'gem';
+        else type = rng() < lerp(0.30, 0.42, progress) ? 'shark' : 'gem';
+        spawn(type);
+        state.spawnTimer = lerp(0.95, 0.5, progress) * lerp(0.8, 1.25, rng());
+      }
+
+      var W = view.W, H = view.H;
+      var hs = [];
+      for (var h = 0; h < hands.length; h++) {
+        var hh = hands[h];
+        if (hh && isFinite(hh.x) && isFinite(hh.y)) hs.push(hh);
+      }
+
+      for (var j = state.entities.length - 1; j >= 0; j--) {
+        var e = state.entities[j];
+        e.t += dt;
+        e.y += e.vy * speedMul * dt;
+        if (e.type === 'shark') e.x = clamp(e.x + Math.sin(e.t * 2.2 + e.phase) * 0.03 * dt, 0.08, 0.92);
+        var removed = false;
+        for (var q = 0; q < hs.length; q++) {
+          var dx = (hs[q].x - e.x) * W;
+          var dy = (hs[q].y - e.y) * H;
+          var hr = e.r * W + HAND_R * W;
+          if (dx * dx + dy * dy <= hr * hr) {
+            if (e.type === 'gem') { collect(e); removed = true; break; }
+            if (state.invuln <= 0) { hitShark(e); removed = true; break; }
+          }
+        }
+        if (removed) { state.entities.splice(j, 1); if (state.phase !== 'play') return; continue; }
+        if (e.y > 1.15) state.entities.splice(j, 1);
+      }
+    }
+
+    function updateEffects(dt) {
+      state.invuln = Math.max(0, state.invuln - dt);
+      state.flash = Math.max(0, state.flash - dt * 2.2);
+      state.shake = Math.max(0, state.shake - dt * 34);
+      var i;
+      for (i = state.bursts.length - 1; i >= 0; i--) {
+        var p = state.bursts[i];
+        p.life -= dt;
+        if (p.life <= 0) { state.bursts.splice(i, 1); continue; }
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+      }
+      for (i = state.rings.length - 1; i >= 0; i--) {
+        state.rings[i].t += dt;
+        if (state.rings[i].t >= state.rings[i].life) state.rings.splice(i, 1);
+      }
+      for (i = state.popups.length - 1; i >= 0; i--) {
+        var u = state.popups[i];
+        u.life -= dt;
+        u.y -= 0.12 * dt;
+        if (u.life <= 0) state.popups.splice(i, 1);
+      }
+    }
+
+    function beginCountdown() {
+      clearEntities();
+      state.score = 0; state.lives = START_LIVES;
+      state.elapsed = 0; state.timeLeft = duration;
+      state.invuln = 0; state.flash = 0; state.shake = 0;
+      state.spawnTimer = 0.55; state.newRecord = false; state.reason = '';
+      hide(el.start); hide(el.result); hide(el.hud); hide(el.timebar);
+      if (countStep <= 0) { beginPlay(); return; }
+      state.phase = 'countdown';
+      state.countdownLeft = 3 * countStep;
+      state.shownCount = 0;
+      show(el.count);
+      updateHud();
+      Sound.start();
+      if (opts.onPhase) opts.onPhase('countdown');
+    }
+
+    function beginPlay() {
+      state.phase = 'play';
+      hide(el.count);
+      show(el.hud); show(el.timebar);
+      updateHud();
+      requestWakeLock();
+      if (opts.onPhase) opts.onPhase('play');
+    }
+
+    function endGame(reason) {
+      if (state.phase !== 'play') return;
+      state.phase = 'result';
+      state.reason = reason || 'time';
+      state.entities.length = 0;
+      state.rings.length = 0;
+      state.popups.length = 0;
+      var record = state.score > state.best;
+      if (record) { state.best = state.score; saveBest(state.best); }
+      state.newRecord = record;
+      el.resTitle.textContent = state.reason === 'lives' ? '앗, 목숨을 다 잃었어요!' : '시간 끝!';
+      el.resScore.textContent = String(state.score);
+      el.resBest.textContent = '최고 점수 ' + state.best;
+      if (record) show(el.resRecord); else hide(el.resRecord);
+      hide(el.count); hide(el.hud); hide(el.timebar);
+      show(el.result);
+      Sound.end();
+      releaseWakeLock();
+      if (opts.onPhase) opts.onPhase('result');
+    }
+
+    function goHome() {
+      state.phase = 'idle';
+      clearEntities();
+      hide(el.result); hide(el.count); hide(el.hud); hide(el.timebar);
+      show(el.start);
+      el.startBest.textContent = '최고 점수 ' + state.best;
+      releaseWakeLock();
+      if (opts.onPhase) opts.onPhase('idle');
+    }
+
+    /* beforeStart: returns true, or a Korean error string to show on the start screen */
+    async function runBeforeStart() {
+      if (busy) return false;
+      busy = true;
+      Sound.unlock();
+      setError('');
+      var label = el.btnStart.textContent;
+      el.btnStart.disabled = true;
+      el.btnStart.textContent = opts.startingLabel || '준비 중…';
+      var result;
+      try { result = opts.beforeStart ? await opts.beforeStart() : true; }
+      catch (e) { result = '준비 중에 문제가 생겼어요. 다시 눌러 주세요.'; }
+      busy = false;
+      el.btnStart.disabled = false;
+      el.btnStart.textContent = label;
+      if (result === true || result == null) { beginCountdown(); return true; }
+      if (typeof result === 'string' && result) setError(result);
+      return false;
+    }
+
+    function onStartClick() { runBeforeStart(); }
+
+    async function onAgainClick() {
+      if (busy) return;
+      Sound.ui();
+      await runBeforeStart();
+    }
+
+    function requestWakeLock() {
+      try {
+        if (global.navigator && navigator.wakeLock && navigator.wakeLock.request) {
+          navigator.wakeLock.request('screen').then(function (l) { wakeLock = l; }).catch(function () {});
+        }
+      } catch (e) {}
+    }
+    function releaseWakeLock() {
+      try { if (wakeLock) { wakeLock.release(); wakeLock = null; } } catch (e) {}
+    }
+
+    function draw(t, hands) {
+      var W = view.W, H = view.H;
+      ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      if (opts.drawBackdrop) opts.drawBackdrop(ctx, W, H, t);
+
+      ctx.save();
+      if (state.shake > 0) {
+        ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
+      }
+      var i;
+      for (i = 0; i < state.rings.length; i++) {
+        var r = state.rings[i];
+        var k = r.t / r.life;
+        ctx.save();
+        ctx.globalAlpha = 1 - k;
+        ctx.strokeStyle = r.color;
+        ctx.lineWidth = Math.max(3, W * 0.014);
+        ctx.beginPath();
+        ctx.arc(r.x * W, r.y * H, (0.07 + k * 0.12) * W, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+      for (i = 0; i < state.entities.length; i++) if (state.entities[i].type === 'gem') drawGem(ctx, state.entities[i], W, H);
+      for (i = 0; i < state.entities.length; i++) if (state.entities[i].type === 'shark') drawShark(ctx, state.entities[i], W, H);
+      for (i = 0; i < state.bursts.length; i++) {
+        var p = state.bursts[i];
+        ctx.save();
+        ctx.globalAlpha = clamp(p.life / p.max, 0, 1);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x * W, p.y * H, p.size * W * (0.35 + 0.65 * p.life / p.max), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      for (i = 0; i < state.popups.length; i++) {
+        var u = state.popups[i];
+        ctx.save();
+        ctx.globalAlpha = clamp(u.life / u.max, 0, 1);
+        ctx.font = '400 ' + Math.round(W * 0.075) + 'px "Jua", "Pretendard", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = Math.max(3, W * 0.012);
+        ctx.strokeStyle = 'rgba(4,30,50,0.85)';
+        ctx.strokeText(u.text, u.x * W, u.y * H);
+        ctx.fillStyle = u.color;
+        ctx.fillText(u.text, u.x * W, u.y * H);
+        ctx.restore();
+      }
+      if (state.phase !== 'result') {
+        for (i = 0; i < hands.length; i++) {
+          var h = hands[i];
+          if (!h || !isFinite(h.x) || !isFinite(h.y)) continue;
+          drawHand(ctx, clamp(h.x, 0, 1), clamp(h.y, 0, 1), W, H, t, state.invuln > 0);
+        }
+      }
+      ctx.restore();
+
+      if (state.flash > 0) {
+        ctx.fillStyle = 'rgba(255,60,70,' + (0.3 * state.flash).toFixed(3) + ')';
+        ctx.fillRect(0, 0, W, H);
+      }
+    }
+
+    var last = 0;
+    function frame(ts) {
+      requestAnimationFrame(frame);
+      if (canvas.clientWidth !== view.W || canvas.clientHeight !== view.H) resize();
+      if (!last) last = ts;
+      var dt = (ts - last) / 1000;
+      last = ts;
+      if (dt < 0) dt = 0;
+      if (dt > 0.1) dt = 0.1;
+      if (paused) dt = 0;
+      var hands = (opts.hands ? opts.hands() : []) || [];
+      if (state.phase === 'countdown') {
+        state.countdownLeft -= dt;
+        if (state.countdownLeft <= 0) {
+          beginPlay();
+        } else {
+          var n = clamp(Math.ceil(state.countdownLeft / Math.max(0.001, countStep)), 1, 3);
+          if (n !== state.shownCount) {
+            state.shownCount = n;
+            el.countNum.textContent = String(n);
+            el.countNum.classList.remove('bump');
+            void el.countNum.offsetWidth;
+            el.countNum.classList.add('bump');
+          }
+        }
+      } else if (state.phase === 'play') {
+        updatePlay(dt, hands);
+        if (state.phase === 'play') updateHud();
+      }
+      updateEffects(dt);
+      draw(ts / 1000, hands);
+    }
+
+    /* ---------- listeners ---------- */
+    el.btnStart.addEventListener('click', onStartClick);
+    el.btnAgain.addEventListener('click', onAgainClick);
+    el.btnHome.addEventListener('click', function () { Sound.ui(); goHome(); });
+    el.btnSound.addEventListener('click', function () {
+      Sound.setEnabled(!Sound.enabled);
+      updateSoundBtn();
+      if (Sound.enabled) Sound.ui();
+    });
+    global.addEventListener('resize', resize);
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) { paused = true; }
+      else {
+        paused = false; last = 0;
+        if (state.phase === 'play') requestWakeLock();
+      }
+    });
+    if (global.ResizeObserver) {
+      try { new ResizeObserver(resize).observe(canvas); } catch (e) {}
+    }
+
+    resize();
+    updateSoundBtn();
+    el.startBest.textContent = '최고 점수 ' + state.best;
+    updateHud();
+    requestAnimationFrame(frame);
+
+    return {
+      sound: Sound,
+      view: view,
+      start: beginCountdown,
+      goHome: goHome,
+      forceEnd: endGame,
+      spawnAt: function (type, x, y) { spawn(type, x, y); },
+      snapshot: function () {
+        return {
+          phase: state.phase, score: state.score, lives: state.lives,
+          timeLeft: state.timeLeft, elapsed: state.elapsed, duration: duration,
+          best: state.best, newRecord: state.newRecord, invuln: state.invuln,
+          entities: state.entities.map(function (e) {
+            return { type: e.type, x: e.x, y: e.y, r: e.r, golden: !!e.golden, value: e.value || 0 };
+          })
+        };
+      }
+    };
+  }
+
+  global.MotionShark = {
+    mount: mount,
+    drawSea: drawSea,
+    Sound: Sound,
+    BEST_KEY: BEST_KEY
+  };
+})(window);
+
+</script>
+<script>
+/* Camera adapter for the motion shark game:
+   - mirrored front camera preview (CSS) drawn behind the transparent game canvas
+   - MediaPipe Tasks Vision PoseLandmarker (CDN) → left/right hand centre points
+   - ?demo=1   : no camera / no model; a pointer (mouse or touch) moves one hand (for testing)
+   - ?demo=1&auto=1 : a small autopilot moves the hand (for automated checks) */
+(function () {
+  'use strict';
+
+  var params = new URLSearchParams(location.search);
+  var DEMO = params.get('demo') === '1';
+  var AUTO = DEMO && params.get('auto') === '1';
+  var $ = function (id) { return document.getElementById(id); };
+  var canvas = $('stage');
+  var camEl = $('cam');
+  var app = $('app');
+  var btnStart = $('btn-start');
+  var statusEl = $('play-status');
+
+  var TASKS_VERSION = '1.5.0';
+  var LIB_URLS = [
+    'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@' + TASKS_VERSION,
+    'https://unpkg.com/@mediapipe/tasks-vision@' + TASKS_VERSION + '?module'
+  ];
+  var WASM_URLS = [
+    'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@' + TASKS_VERSION + '/wasm',
+    'https://unpkg.com/@mediapipe/tasks-vision@' + TASKS_VERSION + '/wasm'
+  ];
+  var MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task';
+  var DETECT_MS = 70;       // ~14 pose detections per second
+  var HAND_HOLD_MS = 700;   // keep the last hand position briefly if detection stalls
+
+  var game = null;
+  var stream = null;
+  var landmarker = null;
+  var ready = false;
+  var starting = false;
+  var handsReadyOnce = false;
+
+  /* ---------- hand slots (one per hand, in screen-normalized coords 0..1) ---------- */
+  var slots = [
+    { has: false, x: 0.5, y: 0.5, tx: 0.5, ty: 0.5, seen: -1e9 },
+    { has: false, x: 0.5, y: 0.5, tx: 0.5, ty: 0.5, seen: -1e9 }
+  ];
+  var lastSmooth = 0;
+
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+
+  function smoothHands() {
+    var now = performance.now();
+    var dt = lastSmooth ? Math.min(0.1, (now - lastSmooth) / 1000) : 0.016;
+    lastSmooth = now;
+    var out = [];
+    for (var i = 0; i < slots.length; i++) {
+      var s = slots[i];
+      if (!s.has) continue;
+      var age = now - s.seen;
+      if (age > HAND_HOLD_MS) { s.has = false; continue; }
+      if (age <= 400) {
+        var k = 1 - Math.exp(-dt * 14);
+        s.x += (s.tx - s.x) * k;
+        s.y += (s.ty - s.y) * k;
+      }
+      out.push({ x: s.x, y: s.y });
+    }
+    return out;
+  }
+
+  /* ---------- demo hands ---------- */
+  var pointerHand = { x: 0.5, y: 0.62 };
+  var ai = { x: 0.5, y: 0.7, last: 0 };
+
+  window.addEventListener('pointermove', function (e) {
+    if (!DEMO) return;
+    var r = canvas.getBoundingClientRect();
+    pointerHand = {
+      x: clamp((e.clientX - r.left) / Math.max(1, r.width), 0, 1),
+      y: clamp((e.clientY - r.top) / Math.max(1, r.height), 0, 1)
+    };
+  }, { passive: true });
+
+  function autoHand() {
+    var now = performance.now();
+    var dt = Math.min(0.05, ai.last ? (now - ai.last) / 1000 : 0.016);
+    ai.last = now;
+    var snap = game ? game.snapshot() : null;
+    if (!snap || snap.phase !== 'play') return [{ x: pointerHand.x, y: pointerHand.y }];
+    var W = Math.max(1, canvas.clientWidth), H = Math.max(1, canvas.clientHeight);
+    var target = null, bestY = -9;
+    for (var i = 0; i < snap.entities.length; i++) {
+      var e = snap.entities[i];
+      if (e.type === 'gem' && e.y > bestY) { bestY = e.y; target = e; }
+    }
+    var tx = target ? target.x : 0.5;
+    var ty = target ? target.y : 0.65;
+    for (var j = 0; j < snap.entities.length; j++) {
+      var s = snap.entities[j];
+      if (s.type !== 'shark') continue;
+      var dx = (ai.x - s.x) * W, dy = (ai.y - s.y) * H;
+      var d = Math.sqrt(dx * dx + dy * dy) || 1;
+      var danger = (s.r + 0.05) * W + 42;
+      if (d < danger) {
+        tx = ai.x + (dx / d) * 0.22;
+        ty = ai.y + (dy / d) * 0.22;
+      }
+    }
+    var ax = clamp(tx, 0.05, 0.95) - ai.x;
+    var ay = clamp(ty, 0.05, 0.95) - ai.y;
+    var dist = Math.sqrt(ax * ax * W * W + ay * ay * H * H);
+    if (dist > 0.5) {
+      var step = Math.min(1, (W * 0.95 * dt) / dist);
+      ai.x = clamp(ai.x + ax * step, 0.03, 0.97);
+      ai.y = clamp(ai.y + ay * step, 0.03, 0.97);
+    }
+    return [{ x: ai.x, y: ai.y }];
+  }
+
+  function handsForGame() {
+    if (!DEMO) return smoothHands();
+    if (Array.isArray(window.__demoHands)) return window.__demoHands;
+    if (AUTO) return autoHand();
+    return [pointerHand];
+  }
+
+  /* ---------- camera → screen mapping (object-fit:cover + scaleX(-1)) ---------- */
+  function mapPoint(lx, ly) {
+    var W = Math.max(1, canvas.clientWidth), H = Math.max(1, canvas.clientHeight);
+    var vw = camEl.videoWidth, vh = camEl.videoHeight;
+    if (!vw || !vh) return null;
+    var s = Math.max(W / vw, H / vh);
+    var dw = vw * s, dh = vh * s;
+    var ox = (W - dw) / 2, oy = (H - dh) / 2;
+    return { x: (ox + (1 - lx) * dw) / W, y: (oy + ly * dh) / H };
+  }
+
+  var lastStatus = '';
+  function setStatus(msg) {
+    if (msg === lastStatus) return;
+    lastStatus = msg;
+    if (statusEl) statusEl.textContent = msg;
+  }
+
+  /* Pose landmark indices: 15 L wrist, 19 L index, 17 L pinky, 16 R wrist, 20 R index, 18 R pinky */
+  var HANDS = [[15, 19, 17], [16, 20, 18]];
+
+  function updateFromPose(res) {
+    var poses = (res && res.landmarks) || [];
+    var now = performance.now();
+    if (!poses.length) {
+      for (var z = 0; z < 2; z++) slots[z].has = false;
+      setStatus('사람을 찾는 중… 화면 안에 서 주세요');
+      return;
+    }
+    var lm = poses[0];
+    for (var i = 0; i < 2; i++) {
+      var ids = HANDS[i];
+      var a = lm[ids[0]], b = lm[ids[1]], c = lm[ids[2]];
+      var s = slots[i];
+      if (!a) { s.has = false; continue; }
+      var visA = a.visibility == null ? 1 : a.visibility;
+      var visB = b && b.visibility != null ? b.visibility : 1;
+      if (Math.min(visA, visB) < 0.35) { s.has = false; continue; }
+      var lx = a.x, ly = a.y;
+      if (b && c) {
+        lx = a.x * 0.45 + b.x * 0.275 + c.x * 0.275;
+        ly = a.y * 0.45 + b.y * 0.275 + c.y * 0.275;
+      }
+      var p = mapPoint(lx, ly);
+      if (!p) continue;
+      var nx = clamp(p.x, 0, 1), ny = clamp(p.y, 0, 1);
+      if (!s.has) { s.x = nx; s.y = ny; }
+      s.tx = nx; s.ty = ny; s.seen = now; s.has = true;
+    }
+    if (!handsReadyOnce) {
+      handsReadyOnce = true;
+      if (game && game.sound) game.sound.ui();
+    }
+    setStatus('인식 중 — 손을 화면 안에 보여 주세요');
+  }
+
+  /* ---------- MediaPipe loading ---------- */
+  async function loadTaskLib() {
+    var lastErr = null;
+    for (var i = 0; i < LIB_URLS.length; i++) {
+      try {
+        var mod = await import(LIB_URLS[i]);
+        if (mod && mod.PoseLandmarker && mod.FilesetResolver) return { mod: mod, index: i };
+      } catch (e) { lastErr = e; }
+    }
+    throw lastErr || new Error('tasks-vision load failed');
+  }
+
+  async function createLandmarker() {
+    var loaded = await loadTaskLib();
+    var mod = loaded.mod;
+    var wasmPath = WASM_URLS[loaded.index] || WASM_URLS[0];
+    var fileset = await mod.FilesetResolver.forVisionTasks(wasmPath);
+    function options(delegate) {
+      return {
+        baseOptions: { modelAssetPath: MODEL_URL, delegate: delegate },
+        runningMode: 'VIDEO',
+        numPoses: 1,
+        minPoseDetectionConfidence: 0.5,
+        minPosePresenceConfidence: 0.5,
+        minTrackingConfidence: 0.5
+      };
+    }
+    try {
+      return await mod.PoseLandmarker.createFromOptions(fileset, options('GPU'));
+    } catch (e) {
+      return await mod.PoseLandmarker.createFromOptions(fileset, options('CPU'));
+    }
+  }
+
+  function waitForVideo(timeoutMs) {
+    return new Promise(function (resolve) {
+      var t0 = performance.now();
+      (function check() {
+        if (camEl.videoWidth > 0 && camEl.videoHeight > 0 && camEl.readyState >= 2) return resolve(true);
+        if (performance.now() - t0 > timeoutMs) return resolve(false);
+        setTimeout(check, 80);
+      })();
+    });
+  }
+
+  function camErrorMessage(err) {
+    var name = (err && err.name) || '';
+    if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError') {
+      return '카메라 권한이 꺼져 있어요. 사파리 주소창의 왼쪽 위 「ㅏ」 버튼 → 웹사이트 설정 → 카메라를 허용으로 바꾸고 다시 눌러 주세요.';
+    }
+    if (name === 'NotFoundError' || name === 'DevicesNotFoundError' || name === 'OverconstrainedError') {
+      return '카메라를 찾을 수 없어요. 카메라가 있는 기기의 사파리에서 열어 주세요.';
+    }
+    if (name === 'NotReadableError' || name === 'TrackStartError' || name === 'AbortError') {
+      return '카메라를 다른 앱이 쓰고 있어요. 다른 앱을 닫고 다시 눌러 주세요.';
+    }
+    return '카메라를 켜지 못했어요' + (name ? ' (' + name + ')' : '') + '. 사파리에서 다시 시도해 주세요.';
+  }
+
+  /* ---------- pose detection loop ---------- */
+  var detectTimer = 0;
+  var lastVideoTime = -1;
+
+  function startDetectLoop() {
+    if (detectTimer) return;
+    function tick() {
+      detectTimer = setTimeout(tick, DETECT_MS);
+      if (!landmarker || document.hidden) return;
+      if (camEl.readyState < 2 || !camEl.currentTime) return;
+      if (camEl.currentTime === lastVideoTime) return;
+      lastVideoTime = camEl.currentTime;
+      try {
+        var res = landmarker.detectForVideo(camEl, performance.now());
+        if (res && res.landmarks) updateFromPose(res);
+      } catch (e) { /* skip this frame */ }
+    }
+    detectTimer = setTimeout(tick, 30);
+  }
+
+  /* ---------- first start: camera permission + model (only on the user's tap) ---------- */
+  async function beforeStart() {
+    if (DEMO) return true;
+    if (ready) return true;
+    if (starting) return '카메라를 준비하고 있어요. 잠시만 기다려 주세요.';
+    starting = true;
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setStatus('');
+        return '이 페이지는 HTTPS 사파리에서 열어야 카메라를 켤 수 있어요.';
+      }
+      if (!stream) {
+        setStatus('카메라를 켜는 중…');
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: { facingMode: { ideal: 'user' }, width: { ideal: 640 }, height: { ideal: 480 } }
+          });
+        } catch (err) {
+          setStatus('');
+          return camErrorMessage(err);
+        }
+        camEl.muted = true;
+        camEl.playsInline = true;
+        camEl.srcObject = stream;
+        try { await camEl.play(); } catch (e) {}
+        var ok = await waitForVideo(4000);
+        if (!ok) { setStatus(''); return '카메라 화면이 나오지 않아요. 사파리를 다시 열어 주세요.'; }
+        camEl.classList.add('on');
+        app.classList.add('live');
+      }
+      if (!landmarker) {
+        setStatus('몸 인식 모델을 불러오는 중… (처음 한 번만 조금 걸려요)');
+        try {
+          landmarker = await createLandmarker();
+        } catch (err) {
+          setStatus('');
+          return '몸 인식 모델을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';
+        }
+      }
+      ready = true;
+      startDetectLoop();
+      setStatus('인식 중 — 손을 화면 안에 보여 주세요');
+      return true;
+    } finally {
+      starting = false;
+    }
+  }
+
+  /* ---------- mount the game ---------- */
+  game = window.MotionShark.mount({
+    canvas: canvas,
+    hands: handsForGame,
+    beforeStart: beforeStart,
+    startingLabel: DEMO ? '시작 중…' : '카메라 준비 중…'
+  });
+  window.motionShark = game;
+
+  if (DEMO) {
+    var demoNote = $('demo-note');
+    if (demoNote) demoNote.classList.remove('hidden');
+    btnStart.textContent = '시작 (데모)';
+  }
+})();
+
+</script>
+</body>
+</html>
