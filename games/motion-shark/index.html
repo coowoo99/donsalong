@@ -6,6 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#04263f">
+<link rel="icon" href="data:,">
 <meta name="description" content="휴대폰 전면 카메라로 손과 몸을 움직여 상어를 피하고 보석을 모으는 거실 모션 게임">
 <title>상어를 피해라! 몸으로 하는 카메라 게임</title>
 <style>
@@ -46,15 +47,15 @@ button{font-family:inherit}
   gap:10px;padding:calc(14px + env(safe-area-inset-top)) 18px calc(16px + env(safe-area-inset-bottom));text-align:center;min-width:0;
   overflow-y:auto;overflow-x:hidden}
 #screen-start{background:linear-gradient(180deg,rgba(3,26,46,.92) 0%,rgba(3,26,46,.8) 55%,rgba(3,26,46,.92) 100%)}
-#app.live #screen-start{background:linear-gradient(180deg,rgba(3,26,46,.82) 0%,rgba(3,26,46,.42) 55%,rgba(3,26,46,.84) 100%)}
+#app.live #screen-start{background:linear-gradient(180deg,rgba(3,26,46,.86) 0%,rgba(3,26,46,.64) 55%,rgba(3,26,46,.88) 100%)}
 #screen-result{background:linear-gradient(180deg,rgba(3,26,46,.9) 0%,rgba(3,26,46,.84) 100%)}
 .kicker{margin:0;font-size:16px;font-weight:800;color:#7df9ff;letter-spacing:.04em;text-shadow:0 1px 0 rgba(0,0,0,.5)}
 .title{margin:0;font-family:'Jua','Pretendard',sans-serif;font-weight:400;font-size:clamp(34px,10.5vw,52px);line-height:1.12;color:#fff;
-  text-shadow:0 3px 0 rgba(0,0,0,.4)}
+  text-shadow:0 3px 0 rgba(0,0,0,.4);word-break:keep-all}
 .title .hl{color:#ffe27a}
 .title.small{font-size:clamp(26px,7.8vw,38px);line-height:1.2}
 .howto{list-style:none;margin:6px 0 4px;padding:0;display:flex;flex-direction:column;gap:8px;font-size:17px;font-weight:700;
-  line-height:1.35;color:#eafcff;max-width:330px}
+  line-height:1.4;color:#eafcff;max-width:330px;word-break:keep-all}
 .howto li{display:flex;align-items:center;gap:12px;justify-content:flex-start;text-align:left}
 .howto .ic{flex:0 0 auto;width:22px;height:22px;display:inline-block;position:relative}
 .howto .ic + span{min-width:0}
@@ -64,7 +65,7 @@ button{font-family:inherit}
 .ic-shark::after{content:'';position:absolute;right:-9px;top:5px;width:12px;height:12px;background:#4f88bd;clip-path:polygon(100% 0,100% 100%,0 50%)}
 .ic-clock{border:3px solid #ffd23f;border-radius:50%}
 .ic-clock::after{content:'';position:absolute;left:50%;top:3px;width:2px;height:6px;background:#ffd23f;transform:translateX(-50%)}
-.note{margin:0;font-size:13px;line-height:1.4;font-weight:600;color:#bfe9ff;max-width:330px}
+.note{margin:0;font-size:13px;line-height:1.4;font-weight:600;color:#bfe9ff;max-width:330px;word-break:keep-all}
 
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:56px;min-width:200px;padding:10px 28px;border:0;border-radius:999px;
   font-family:'Jua','Pretendard',sans-serif;font-size:28px;font-weight:400;color:var(--ink);cursor:pointer;
@@ -105,7 +106,7 @@ button{font-family:inherit}
 .cam-link-a{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:8px 16px;border-radius:14px;
   border:2px solid #7df9ff;background:rgba(125,249,255,.14);color:#fff;font-size:16px;font-weight:800;
   text-decoration:underline;text-underline-offset:3px}
-.cam-link-note{margin:0;font-size:13px;line-height:1.4;color:#bfe9ff;font-weight:600}
+.cam-link-note{margin:0;font-size:13px;line-height:1.4;color:#bfe9ff;font-weight:600;word-break:keep-all}
 
 @media (max-height:620px){
   .title{font-size:30px}
@@ -142,9 +143,10 @@ button{font-family:inherit}
     <p class="kicker">몸으로 하는 카메라 모션 게임</p>
     <h1 class="title">상어를 피해<br><span class="hl">보석을 잡아라!</span></h1>
     <ul class="howto">
-      <li><span class="ic ic-gem"></span><span>양손으로 보석을 잡으면 +10점 (황금 보석 +30점)</span></li>
-      <li><span class="ic ic-shark"></span><span>상어에 손이 닿으면 목숨 −1 (목숨 3개)</span></li>
-      <li><span class="ic ic-clock"></span><span>60초 동안 최고 점수에 도전!</span></li>
+      <li><span class="ic ic-gem"></span><span>보석에 손을 대면 +10점</span></li>
+      <li><span class="ic ic-gem"></span><span>황금 보석은 +30점!</span></li>
+      <li><span class="ic ic-shark"></span><span>상어에 손이 닿으면 목숨 −1 (3개)</span></li>
+      <li><span class="ic ic-clock"></span><span>60초 동안 최고 점수에 도전! 양손 OK</span></li>
     </ul>
     <button id="btn-start" class="btn btn-start" type="button">시작</button>
     <p id="start-best" class="best">최고 점수 0</p>
